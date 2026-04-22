@@ -1,0 +1,1955 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NEXUS File System - Complete Media Support</title>
+    <style>
+      :root {
+        --bg-primary: #0a0a0a;
+        --bg-secondary: #151515;
+        --bg-tertiary: #1a1a1a;
+        --bg-elevated: #202020;
+        --text-primary: #e8e8e8;
+        --text-secondary: #a0a0a0;
+        --text-tertiary: #707070;
+        --accent-primary: #00ff88;
+        --accent-secondary: #00cc6e;
+        --accent-danger: #ff3366;
+        --accent-warning: #ffaa00;
+        --border-color: #2a2a2a;
+        --border-active: #3a3a3a;
+        --font-mono: "Courier New", Courier, monospace;
+        --spacing-xs: 4px;
+        --spacing-sm: 8px;
+        --spacing-md: 16px;
+        --spacing-lg: 24px;
+        --spacing-xl: 32px;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: var(--font-mono);
+        background: var(--bg-primary);
+        color: var(--text-primary);
+        overflow: hidden;
+        height: 100vh;
+        font-size: 13px;
+      }
+
+      .app-container {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+      }
+
+      .header {
+        background: var(--bg-secondary);
+        border-bottom: 1px solid var(--border-color);
+        padding: var(--spacing-md);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--spacing-md);
+        flex-wrap: wrap;
+      }
+
+      .logo {
+        font-size: 16px;
+        font-weight: bold;
+        color: var(--accent-primary);
+        letter-spacing: 2px;
+      }
+
+      .toolbar {
+        display: flex;
+        gap: var(--spacing-sm);
+        flex-wrap: wrap;
+      }
+
+      .btn {
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border-color);
+        color: var(--text-primary);
+        padding: 6px 12px;
+        cursor: pointer;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        transition: all 0.15s;
+      }
+
+      .btn:hover {
+        background: var(--bg-elevated);
+        border-color: var(--accent-primary);
+        color: var(--accent-primary);
+      }
+
+      .btn:active {
+        transform: scale(0.98);
+      }
+
+      .btn-primary {
+        background: var(--accent-primary);
+        color: var(--bg-primary);
+        border-color: var(--accent-primary);
+      }
+
+      .btn-primary:hover {
+        background: var(--accent-secondary);
+      }
+
+      .btn:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+      }
+
+      .search-input {
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border-color);
+        color: var(--text-primary);
+        padding: 6px 12px;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        width: 200px;
+      }
+
+      .search-input:focus {
+        outline: none;
+        border-color: var(--accent-primary);
+      }
+
+      .main-layout {
+        display: flex;
+        flex: 1;
+        overflow: hidden;
+      }
+
+      .sidebar {
+        width: 260px;
+        background: var(--bg-secondary);
+        border-right: 1px solid var(--border-color);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .sidebar-header {
+        padding: var(--spacing-md);
+        border-bottom: 1px solid var(--border-color);
+        font-weight: bold;
+        font-size: 11px;
+        color: var(--text-secondary);
+      }
+
+      .tree-container {
+        flex: 1;
+        overflow-y: auto;
+        padding: var(--spacing-sm);
+      }
+
+      .tree-item {
+        padding: 6px 12px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border-left: 2px solid transparent;
+        margin: 2px 0;
+        transition: all 0.15s;
+      }
+
+      .tree-item:hover {
+        background: var(--bg-tertiary);
+      }
+
+      .tree-item.selected {
+        background: var(--bg-elevated);
+        border-left-color: var(--accent-primary);
+        color: var(--accent-primary);
+      }
+
+      .tree-item.drag-over {
+        background: rgba(0, 255, 136, 0.2);
+        border-left-color: var(--accent-primary);
+      }
+
+      .tree-children {
+        padding-left: 20px;
+      }
+
+      .main-content {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .breadcrumb-container {
+        background: var(--bg-tertiary);
+        border-bottom: 1px solid var(--border-color);
+        padding: 8px 16px;
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+      }
+
+      .breadcrumb-item {
+        color: var(--text-secondary);
+        cursor: pointer;
+      }
+
+      .breadcrumb-item:hover {
+        color: var(--accent-primary);
+      }
+
+      .file-grid-container {
+        flex: 1;
+        overflow-y: auto;
+        padding: var(--spacing-lg);
+      }
+
+      .file-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: var(--spacing-lg);
+      }
+
+      .file-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 16px;
+        cursor: pointer;
+        border: 2px solid transparent;
+        background: var(--bg-secondary);
+        transition: all 0.15s;
+        position: relative;
+      }
+
+      .file-item:hover {
+        background: var(--bg-tertiary);
+        border-color: var(--border-active);
+        transform: translateY(-2px);
+      }
+
+      .file-item.selected {
+        border-color: var(--accent-primary);
+        background: var(--bg-elevated);
+      }
+
+      .file-item.drag-over {
+        border-color: var(--accent-warning);
+        background: rgba(255, 170, 0, 0.2);
+        transform: scale(1.02);
+      }
+
+      .file-item.dragging {
+        opacity: 0.4;
+      }
+
+      .file-icon {
+        font-size: 48px;
+        width: 64px;
+        height: 64px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .file-icon img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 8px;
+      }
+
+      .file-name {
+        text-align: center;
+        font-size: 12px;
+        word-break: break-word;
+        max-width: 120px;
+      }
+
+      .footer {
+        background: var(--bg-secondary);
+        border-top: 1px solid var(--border-color);
+        padding: 8px 16px;
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+        color: var(--text-tertiary);
+      }
+
+      .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.95);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+      }
+
+      .modal {
+        background: var(--bg-elevated);
+        border: 1px solid var(--border-color);
+        padding: 24px;
+        min-width: 600px;
+        max-width: 90vw;
+        max-height: 90vh;
+        overflow: auto;
+      }
+
+      .modal-large {
+        min-width: 800px;
+        max-width: 90vw;
+      }
+
+      .modal-header {
+        font-size: 16px;
+        font-weight: bold;
+        margin-bottom: 16px;
+        color: var(--accent-primary);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .modal-footer {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+        margin-top: 16px;
+      }
+
+      .form-group {
+        margin-bottom: 16px;
+      }
+
+      .form-label {
+        display: block;
+        margin-bottom: 8px;
+        color: var(--text-secondary);
+        font-size: 11px;
+      }
+
+      .form-input,
+      .form-textarea,
+      .form-select {
+        width: 100%;
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border-color);
+        color: var(--text-primary);
+        padding: 8px 12px;
+        font-family: var(--font-mono);
+        font-size: 13px;
+      }
+
+      .form-textarea {
+        min-height: 300px;
+        resize: vertical;
+      }
+
+      .form-input:focus,
+      .form-textarea:focus,
+      .form-select:focus {
+        outline: none;
+        border-color: var(--accent-primary);
+      }
+
+      .notification {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: var(--bg-elevated);
+        border-left: 4px solid var(--accent-primary);
+        padding: 12px 16px;
+        z-index: 10001;
+        animation: slideIn 0.3s ease-out;
+      }
+
+      .notification.error {
+        border-left-color: var(--accent-danger);
+      }
+
+      @keyframes slideIn {
+        from {
+          opacity: 0;
+          transform: translateX(100%);
+        }
+        to {
+          opacity: 1;
+          transform: translateX(0);
+        }
+      }
+
+      .context-menu {
+        position: fixed;
+        background: var(--bg-elevated);
+        border: 1px solid var(--border-color);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+        z-index: 10000;
+        min-width: 180px;
+      }
+
+      .context-menu-item {
+        padding: 8px 16px;
+        cursor: pointer;
+      }
+
+      .context-menu-item:hover {
+        background: var(--bg-tertiary);
+        color: var(--accent-primary);
+      }
+
+      .empty-state {
+        text-align: center;
+        color: var(--text-tertiary);
+        padding: 60px;
+      }
+
+      .progress-bar {
+        width: 100%;
+        height: 4px;
+        background: var(--bg-tertiary);
+        border-radius: 2px;
+        overflow: hidden;
+        margin-top: 16px;
+      }
+
+      .progress-fill {
+        height: 100%;
+        background: var(--accent-primary);
+        transition: width 0.3s;
+        width: 0%;
+      }
+
+      .file-list {
+        max-height: 400px;
+        overflow-y: auto;
+        border: 1px solid var(--border-color);
+        padding: 8px;
+        margin-top: 8px;
+      }
+
+      .file-list-item {
+        padding: 4px 8px;
+        font-size: 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .file-list-item:hover {
+        background: var(--bg-tertiary);
+      }
+
+      .drag-drop-zone {
+        min-height: 100%;
+        transition: all 0.3s;
+      }
+
+      .drag-drop-zone.drag-active {
+        background: rgba(0, 255, 136, 0.05);
+      }
+
+      .media-preview {
+        text-align: center;
+        margin: 20px 0;
+      }
+
+      .media-preview img {
+        max-width: 100%;
+        max-height: 60vh;
+        border-radius: 8px;
+      }
+
+      .media-preview video {
+        max-width: 100%;
+        max-height: 60vh;
+      }
+
+      .media-preview audio {
+        width: 100%;
+        margin: 20px 0;
+      }
+
+      .media-info {
+        color: var(--text-secondary);
+        font-size: 12px;
+        margin-top: 10px;
+      }
+
+      ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+
+      ::-webkit-scrollbar-track {
+        background: var(--bg-secondary);
+      }
+
+      ::-webkit-scrollbar-thumb {
+        background: var(--border-color);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-container">
+      <div class="header">
+        <div class="logo">◼ NEXUS.FS</div>
+        <div class="toolbar">
+          <button class="btn" id="btn-new-folder">📁 New Folder</button>
+          <button class="btn" id="btn-new-file">📄 New File</button>
+          <button class="btn" id="btn-delete" disabled>🗑 Delete</button>
+          <button class="btn" id="btn-undo" disabled>↶ Undo</button>
+          <button class="btn" id="btn-redo" disabled>↷ Redo</button>
+          <input
+            type="text"
+            class="search-input"
+            id="search-input"
+            placeholder="SEARCH..."
+          />
+          <button class="btn" id="btn-export">⇩ Export</button>
+          <button class="btn" id="btn-import-folder">📁 Import Folder</button>
+          <button class="btn" id="btn-import-json">📄 Import JSON</button>
+        </div>
+      </div>
+
+      <div class="main-layout">
+        <div class="sidebar">
+          <div class="sidebar-header">DIRECTORY TREE</div>
+          <div class="tree-container" id="tree-container"></div>
+        </div>
+
+        <div class="main-content">
+          <div class="breadcrumb-container" id="breadcrumb"></div>
+          <div class="file-grid-container" id="drag-drop-zone">
+            <div class="file-grid" id="file-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer">
+        <div id="status-info">Ready - Drag files/folders to import</div>
+        <div id="selection-info">0 items selected</div>
+      </div>
+    </div>
+
+    <script>
+      // Storage system - now storing files as base64 for media
+      let storage = {
+        items: [],
+        nextId: 1,
+      };
+
+      function loadStorage() {
+        const saved = localStorage.getItem("nexus_fs");
+        if (saved) {
+          try {
+            storage = JSON.parse(saved);
+          } catch (e) {
+            console.error("Failed to load storage", e);
+          }
+        }
+        if (!storage.items || storage.items.length === 0) {
+          storage.items = [];
+          storage.nextId = 1;
+
+          createItemSync("Documents", null, "folder");
+          createItemSync("Images", null, "folder");
+          createItemSync("Videos", null, "folder");
+          createItemSync("Music", null, "folder");
+          createItemSync("Projects", null, "folder");
+
+          const docsId = storage.items.find((i) => i.name === "Documents")?.id;
+          if (docsId) {
+            createItemSync(
+              "README.txt",
+              docsId,
+              "file",
+              "Welcome to NEXUS File System!\n\nThis is a fully functional file manager with media support!\n\nFeatures:\n- Create files and folders\n- Rename items\n- Delete items\n- Drag & drop to move items\n- Drag from computer to import files\n- View images, videos, and audio files\n- Undo/Redo support\n- Search\n- Import/Export entire folders!\n\nRight-click for context menu!\n\nTip: Try dragging images or videos into this window!",
+            );
+          }
+        }
+        saveStorage();
+      }
+
+      function saveStorage() {
+        try {
+          localStorage.setItem("nexus_fs", JSON.stringify(storage));
+        } catch (e) {
+          console.warn("Storage quota exceeded. Some files may not be saved.");
+          alert(
+            "Storage limit reached. Consider exporting and clearing old files.",
+          );
+        }
+      }
+
+      function createItemSync(name, parentId, type, content = "") {
+        const id = storage.nextId++;
+        const item = {
+          id: id,
+          name: name,
+          parentId: parentId || null,
+          type: type,
+          content: content,
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+        };
+        storage.items.push(item);
+        return id;
+      }
+
+      async function createItem(name, parentId, type, content = "") {
+        const id = storage.nextId++;
+        const item = {
+          id: id,
+          name: name,
+          parentId: parentId || null,
+          type: type,
+          content: content,
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+        };
+        storage.items.push(item);
+        saveStorage();
+        return item;
+      }
+
+      async function getItems(parentId) {
+        return storage.items.filter(
+          (item) => item.parentId === (parentId || null),
+        );
+      }
+
+      async function getAllItems() {
+        return storage.items;
+      }
+
+      async function getItem(id) {
+        return storage.items.find((item) => item.id === id);
+      }
+
+      async function updateItem(item) {
+        const index = storage.items.findIndex((i) => i.id === item.id);
+        if (index !== -1) {
+          storage.items[index] = item;
+          saveStorage();
+        }
+        return item;
+      }
+
+      async function deleteItem(id) {
+        const children = storage.items.filter((item) => item.parentId === id);
+        for (const child of children) {
+          await deleteItem(child.id);
+        }
+        storage.items = storage.items.filter((item) => item.id !== id);
+        saveStorage();
+      }
+
+      async function searchItems(query) {
+        const lowerQuery = query.toLowerCase();
+        return storage.items.filter((item) =>
+          item.name.toLowerCase().includes(lowerQuery),
+        );
+      }
+
+      // VFS wrapper
+      const vfs = {
+        async createFolder(name, parentId) {
+          return await createItem(name, parentId, "folder");
+        },
+        async createFile(name, parentId, content = "") {
+          return await createItem(name, parentId, "file", content);
+        },
+        async rename(id, newName) {
+          const item = await getItem(id);
+          if (item) {
+            item.name = newName;
+            item.updatedAt = Date.now();
+            await updateItem(item);
+          }
+          return item;
+        },
+        async move(id, newParentId) {
+          const item = await getItem(id);
+          if (item) {
+            if (item.type === "folder" && id === newParentId) {
+              throw new Error("Cannot move folder into itself");
+            }
+            if (
+              item.type === "folder" &&
+              (await this.isDescendant(newParentId, id))
+            ) {
+              throw new Error("Cannot move folder into its own subfolder");
+            }
+            item.parentId = newParentId || null;
+            item.updatedAt = Date.now();
+            await updateItem(item);
+          }
+          return item;
+        },
+        async isDescendant(potentialDescendantId, ancestorId) {
+          let currentId = potentialDescendantId;
+          while (currentId) {
+            if (currentId === ancestorId) return true;
+            const item = await getItem(currentId);
+            if (!item) break;
+            currentId = item.parentId;
+          }
+          return false;
+        },
+        async delete(id) {
+          await deleteItem(id);
+        },
+        async updateFileContent(id, content) {
+          const item = await getItem(id);
+          if (item && item.type === "file") {
+            item.content = content;
+            item.updatedAt = Date.now();
+            await updateItem(item);
+          }
+          return item;
+        },
+        async getChildren(parentId) {
+          return await getItems(parentId);
+        },
+        async getPath(id) {
+          const path = [];
+          let currentId = id;
+          while (currentId) {
+            const item = await getItem(currentId);
+            if (!item) break;
+            path.unshift(item);
+            currentId = item.parentId;
+          }
+          return path;
+        },
+        async search(query) {
+          return await searchItems(query);
+        },
+        async exportData() {
+          return storage.items;
+        },
+        async importData(items) {
+          storage.items = items;
+          let maxId = 0;
+          storage.items.forEach((item) => {
+            if (item.id > maxId) maxId = item.id;
+          });
+          storage.nextId = maxId + 1;
+          saveStorage();
+        },
+      };
+
+      // Undo/Redo Manager
+      class UndoRedoManager {
+        constructor() {
+          this.history = [];
+          this.currentIndex = -1;
+        }
+
+        async execute(operation) {
+          this.history = this.history.slice(0, this.currentIndex + 1);
+          this.history.push(operation);
+          this.currentIndex++;
+          return await operation.execute();
+        }
+
+        async undo() {
+          if (this.currentIndex < 0) return null;
+          const operation = this.history[this.currentIndex];
+          this.currentIndex--;
+          return await operation.undo();
+        }
+
+        async redo() {
+          if (this.currentIndex >= this.history.length - 1) return null;
+          this.currentIndex++;
+          const operation = this.history[this.currentIndex];
+          return await operation.execute();
+        }
+
+        canUndo() {
+          return this.currentIndex >= 0;
+        }
+        canRedo() {
+          return this.currentIndex < this.history.length - 1;
+        }
+      }
+
+      // Operations
+      class CreateFolderOp {
+        constructor(name, parentId) {
+          this.name = name;
+          this.parentId = parentId;
+          this.createdItem = null;
+        }
+        async execute() {
+          this.createdItem = await vfs.createFolder(this.name, this.parentId);
+          return this.createdItem;
+        }
+        async undo() {
+          if (this.createdItem) await vfs.delete(this.createdItem.id);
+        }
+      }
+
+      class CreateFileOp {
+        constructor(name, parentId, content) {
+          this.name = name;
+          this.parentId = parentId;
+          this.content = content;
+          this.createdItem = null;
+        }
+        async execute() {
+          this.createdItem = await vfs.createFile(
+            this.name,
+            this.parentId,
+            this.content,
+          );
+          return this.createdItem;
+        }
+        async undo() {
+          if (this.createdItem) await vfs.delete(this.createdItem.id);
+        }
+      }
+
+      class DeleteOp {
+        constructor(id) {
+          this.id = id;
+          this.deletedItem = null;
+          this.deletedChildren = [];
+        }
+        async execute() {
+          this.deletedItem = await getItem(this.id);
+          if (this.deletedItem) {
+            await this.collectChildren(this.id);
+            await vfs.delete(this.id);
+          }
+          return this.deletedItem;
+        }
+        async collectChildren(id) {
+          const children = await getItems(id);
+          for (const child of children) {
+            this.deletedChildren.push(child);
+            if (child.type === "folder") await this.collectChildren(child.id);
+          }
+        }
+        async undo() {
+          if (!this.deletedItem) return;
+          await createItem(
+            this.deletedItem.name,
+            this.deletedItem.parentId,
+            this.deletedItem.type,
+            this.deletedItem.content,
+          );
+          for (const child of this.deletedChildren) {
+            await createItem(
+              child.name,
+              child.parentId,
+              child.type,
+              child.content,
+            );
+          }
+        }
+      }
+
+      class RenameOp {
+        constructor(id, newName) {
+          this.id = id;
+          this.newName = newName;
+          this.oldName = null;
+        }
+        async execute() {
+          const item = await getItem(this.id);
+          this.oldName = item.name;
+          await vfs.rename(this.id, this.newName);
+          return item;
+        }
+        async undo() {
+          await vfs.rename(this.id, this.oldName);
+        }
+      }
+
+      class MoveOp {
+        constructor(id, newParentId) {
+          this.id = id;
+          this.newParentId = newParentId;
+          this.oldParentId = null;
+        }
+        async execute() {
+          const item = await getItem(this.id);
+          this.oldParentId = item.parentId;
+          await vfs.move(this.id, this.newParentId);
+          return item;
+        }
+        async undo() {
+          await vfs.move(this.id, this.oldParentId);
+        }
+      }
+
+      // UI Controller
+      class FileManagerUI {
+        constructor() {
+          this.undoManager = new UndoRedoManager();
+          this.currentFolderId = null;
+          this.selectedItems = new Set();
+          this.clipboard = null;
+          this.clipboardAction = null;
+          this.draggedItem = null;
+          this.init();
+        }
+
+        async init() {
+          loadStorage();
+          this.bindEvents();
+          await this.render();
+          this.setupGlobalDragAndDrop();
+        }
+
+        bindEvents() {
+          document.getElementById("btn-new-folder").onclick = () =>
+            this.showNewFolderDialog();
+          document.getElementById("btn-new-file").onclick = () =>
+            this.showNewFileDialog();
+          document.getElementById("btn-delete").onclick = () =>
+            this.deleteSelected();
+          document.getElementById("btn-undo").onclick = () => this.undo();
+          document.getElementById("btn-redo").onclick = () => this.redo();
+          document.getElementById("btn-export").onclick = () =>
+            this.exportData();
+          document.getElementById("btn-import-folder").onclick = () =>
+            this.importFolder();
+          document.getElementById("btn-import-json").onclick = () =>
+            this.importJSON();
+          document.getElementById("search-input").oninput = (e) =>
+            this.search(e.target.value);
+          document.addEventListener("keydown", (e) => this.handleKeydown(e));
+          document.addEventListener("click", () => this.closeContextMenu());
+          document.addEventListener("contextmenu", (e) => e.preventDefault());
+        }
+
+        setupGlobalDragAndDrop() {
+          const dropZone = document.getElementById("drag-drop-zone");
+
+          dropZone.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            dropZone.classList.add("drag-active");
+          });
+
+          dropZone.addEventListener("dragleave", (e) => {
+            dropZone.classList.remove("drag-active");
+          });
+
+          dropZone.addEventListener("drop", async (e) => {
+            e.preventDefault();
+            dropZone.classList.remove("drag-active");
+
+            const items = Array.from(e.dataTransfer.items);
+            if (items.length > 0) {
+              await this.handleDroppedItems(items);
+            }
+          });
+        }
+
+        async handleDroppedItems(dataTransferItems) {
+          const files = [];
+          for (const item of dataTransferItems) {
+            if (item.kind === "file") {
+              const entry = item.webkitGetAsEntry();
+              if (entry) {
+                await this.traverseFileEntry(entry, files);
+              } else {
+                const file = item.getAsFile();
+                if (file) files.push(file);
+              }
+            }
+          }
+
+          if (files.length === 0) {
+            this.showNotification("No files to import", "error");
+            return;
+          }
+
+          const overlay = document.createElement("div");
+          overlay.className = "modal-overlay";
+          overlay.innerHTML = `
+                    <div class="modal">
+                        <div class="modal-header">Import Dropped Items</div>
+                        <div class="modal-body">
+                            <div class="form-group">
+                                <label class="form-label">Import to current folder?</label>
+                                <div class="file-list" id="dropped-files-list"></div>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="import-progress"></div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button class="btn" id="import-cancel">Cancel</button>
+                            <button class="btn btn-primary" id="import-confirm">Import ${files.length} items</button>
+                        </div>
+                    </div>
+                `;
+          document.body.appendChild(overlay);
+
+          const fileListDiv = overlay.querySelector("#dropped-files-list");
+
+          for (const file of files) {
+            const fileDiv = document.createElement("div");
+            fileDiv.className = "file-list-item";
+            const icon = this.getFileIcon(file.name);
+            fileDiv.innerHTML = `${icon} ${this.escapeHtml(file.name)} (${this.formatFileSize(file.size)})`;
+            fileListDiv.appendChild(fileDiv);
+          }
+
+          const close = () => overlay.remove();
+          const confirm = async () => {
+            let processed = 0;
+            let succeeded = 0;
+            let failed = 0;
+            const totalFiles = files.length;
+            const progressBar = overlay.querySelector("#import-progress");
+
+            for (const file of files) {
+              try {
+                await this.saveFileToVFS(file, this.currentFolderId);
+                succeeded++;
+              } catch (error) {
+                console.error("Failed to import file:", file.name, error);
+                failed++;
+              }
+
+              processed++;
+              progressBar.style.width = `${(processed / totalFiles) * 100}%`;
+            }
+
+            this.showNotification(
+              `Imported ${succeeded} files${failed > 0 ? ` (${failed} failed)` : ""}`,
+            );
+            close();
+            await this.render();
+          };
+
+          overlay.querySelector("#import-cancel").onclick = close;
+          overlay.querySelector("#import-confirm").onclick = confirm;
+          overlay.onclick = (e) => {
+            if (e.target === overlay) close();
+          };
+        }
+
+        async traverseFileEntry(entry, files, path = "") {
+          if (entry.isFile) {
+            const file = await new Promise((resolve) => {
+              entry.file(resolve);
+            });
+            if (path) {
+              // Preserve the path for folder structure
+              Object.defineProperty(file, "webkitRelativePath", {
+                value: path + "/" + file.name,
+              });
+            }
+            files.push(file);
+          } else if (entry.isDirectory) {
+            const reader = entry.createReader();
+            const entries = await new Promise((resolve) => {
+              reader.readEntries(resolve);
+            });
+            for (const childEntry of entries) {
+              await this.traverseFileEntry(
+                childEntry,
+                files,
+                path ? path + "/" + entry.name : entry.name,
+              );
+            }
+          }
+        }
+
+        async saveFileToVFS(file, parentId, customPath = null) {
+          return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+
+            reader.onload = async (e) => {
+              try {
+                let content = e.target.result;
+                let finalParentId = parentId;
+
+                // Handle folder structure from webkitRelativePath
+                if (file.webkitRelativePath) {
+                  const pathParts = file.webkitRelativePath.split("/");
+                  pathParts.pop(); // Remove filename
+
+                  let currentParentId = parentId;
+                  for (const folderName of pathParts) {
+                    const children = await vfs.getChildren(currentParentId);
+                    let existingFolder = children.find(
+                      (f) => f.type === "folder" && f.name === folderName,
+                    );
+
+                    if (!existingFolder) {
+                      const folderOp = new CreateFolderOp(
+                        folderName,
+                        currentParentId,
+                      );
+                      existingFolder = await folderOp.execute();
+                    }
+                    currentParentId = existingFolder.id;
+                  }
+                  finalParentId = currentParentId;
+                }
+
+                // Check if file already exists
+                const existingFiles = await vfs.getChildren(finalParentId);
+                let finalName = file.name;
+                let counter = 1;
+                while (existingFiles.some((f) => f.name === finalName)) {
+                  const nameParts = file.name.split(".");
+                  const ext = nameParts.pop();
+                  finalName = `${nameParts.join(".")} (${counter}).${ext}`;
+                  counter++;
+                }
+
+                const fileOp = new CreateFileOp(
+                  finalName,
+                  finalParentId,
+                  content,
+                );
+                await fileOp.execute();
+                resolve();
+              } catch (error) {
+                reject(error);
+              }
+            };
+
+            reader.onerror = reject;
+
+            // Read file as data URL for media files, as text for text files
+            if (
+              file.type.startsWith("image/") ||
+              file.type.startsWith("video/") ||
+              file.type.startsWith("audio/")
+            ) {
+              reader.readAsDataURL(file);
+            } else {
+              reader.readAsText(file);
+            }
+          });
+        }
+
+        isTextFile(filename) {
+          const textExtensions = [
+            "txt",
+            "md",
+            "js",
+            "jsx",
+            "ts",
+            "tsx",
+            "html",
+            "htm",
+            "css",
+            "scss",
+            "sass",
+            "json",
+            "xml",
+            "svg",
+            "csv",
+            "log",
+            "ini",
+            "cfg",
+            "conf",
+            "config",
+            "yml",
+            "yaml",
+            "py",
+            "java",
+            "c",
+            "cpp",
+            "h",
+            "hpp",
+            "cs",
+            "php",
+            "rb",
+            "go",
+            "rs",
+            "swift",
+            "kt",
+            "sql",
+            "sh",
+            "bash",
+            "zsh",
+            "fish",
+            "ps1",
+            "bat",
+            "cmd",
+            "r",
+            "m",
+            "mm",
+            "vue",
+            "jsx",
+            "tsx",
+            "astro",
+            "svelte",
+          ];
+          const ext = filename.split(".").pop().toLowerCase();
+          return textExtensions.includes(ext);
+        }
+
+        formatFileSize(bytes) {
+          if (bytes === 0) return "0 Bytes";
+          const k = 1024;
+          const sizes = ["Bytes", "KB", "MB", "GB"];
+          const i = Math.floor(Math.log(bytes) / Math.log(k));
+          return (
+            parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i]
+          );
+        }
+
+        async render() {
+          await this.renderTree();
+          await this.renderFileGrid();
+          await this.renderBreadcrumb();
+          this.updateToolbar();
+        }
+
+        async renderTree() {
+          const container = document.getElementById("tree-container");
+          container.innerHTML = "";
+
+          const rootDiv = document.createElement("div");
+          rootDiv.className = `tree-item ${this.currentFolderId === null ? "selected" : ""}`;
+          rootDiv.innerHTML = "<span>📁</span><span>Root</span>";
+          rootDiv.onclick = () => this.navigateTo(null);
+          rootDiv.ondragover = (e) => e.preventDefault();
+          rootDiv.ondrop = async (e) => {
+            e.preventDefault();
+            const draggedId = parseInt(e.dataTransfer.getData("text/plain"));
+            if (draggedId) {
+              await this.moveItemToFolder(draggedId, null);
+            }
+          };
+          container.appendChild(rootDiv);
+
+          await this.renderTreeChildren(null, container);
+        }
+
+        async renderTreeChildren(parentId, container) {
+          const items = await vfs.getChildren(parentId);
+          const folders = items.filter((i) => i.type === "folder");
+
+          for (const folder of folders) {
+            const div = document.createElement("div");
+            div.className = `tree-item ${this.currentFolderId === folder.id ? "selected" : ""}`;
+            div.innerHTML = `<span>📁</span><span>${this.escapeHtml(folder.name)}</span>`;
+            div.onclick = (e) => {
+              e.stopPropagation();
+              this.navigateTo(folder.id);
+            };
+            div.ondragover = (e) => e.preventDefault();
+            div.ondrop = async (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              const draggedId = parseInt(e.dataTransfer.getData("text/plain"));
+              if (draggedId) {
+                await this.moveItemToFolder(draggedId, folder.id);
+              }
+            };
+            container.appendChild(div);
+
+            const childContainer = document.createElement("div");
+            childContainer.className = "tree-children";
+            container.appendChild(childContainer);
+            await this.renderTreeChildren(folder.id, childContainer);
+          }
+        }
+
+        async renderFileGrid() {
+          const container = document.getElementById("file-grid");
+          container.innerHTML = "";
+
+          const items = await vfs.getChildren(this.currentFolderId);
+
+          if (items.length === 0) {
+            container.innerHTML =
+              '<div class="empty-state">📂 This folder is empty<br><small>Try dragging files from your computer!</small></div>';
+            return;
+          }
+
+          for (const item of items) {
+            const div = document.createElement("div");
+            div.className = `file-item ${this.selectedItems.has(item.id) ? "selected" : ""}`;
+            div.draggable = true;
+            div.setAttribute("data-id", item.id);
+
+            const iconHtml = await this.getFileIconHtml(item);
+            div.innerHTML = `
+                        ${iconHtml}
+                        <div class="file-name">${this.escapeHtml(item.name)}</div>
+                    `;
+
+            div.onclick = (e) => {
+              if (!e.ctrlKey) this.selectedItems.clear();
+              if (this.selectedItems.has(item.id)) {
+                this.selectedItems.delete(item.id);
+              } else {
+                this.selectedItems.add(item.id);
+              }
+              this.updateSelection();
+              e.stopPropagation();
+            };
+            div.ondblclick = () => {
+              if (item.type === "folder") {
+                this.navigateTo(item.id);
+              } else {
+                this.openFile(item);
+              }
+            };
+            div.oncontextmenu = (e) => this.showContextMenu(e, item);
+
+            div.ondragstart = (e) => {
+              e.dataTransfer.setData("text/plain", item.id);
+              e.dataTransfer.effectAllowed = "move";
+              div.classList.add("dragging");
+              this.draggedItem = item;
+            };
+            div.ondragend = () => {
+              div.classList.remove("dragging");
+              this.draggedItem = null;
+            };
+            div.ondragover = (e) => {
+              if (item.type === "folder") {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "move";
+                div.classList.add("drag-over");
+              }
+            };
+            div.ondragleave = () => div.classList.remove("drag-over");
+            div.ondrop = async (e) => {
+              e.preventDefault();
+              div.classList.remove("drag-over");
+              const draggedId = parseInt(e.dataTransfer.getData("text/plain"));
+              if (
+                draggedId &&
+                item.type === "folder" &&
+                draggedId !== item.id
+              ) {
+                await this.moveItemToFolder(draggedId, item.id);
+              }
+            };
+
+            container.appendChild(div);
+          }
+        }
+
+        async getFileIconHtml(item) {
+          if (item.type === "folder") {
+            return '<div class="file-icon">📁</div>';
+          }
+
+          // Check if it's an image (data URL)
+          if (item.content && typeof item.content === "string") {
+            if (item.content.startsWith("data:image/")) {
+              return `<div class="file-icon"><img src="${item.content}" alt="${this.escapeHtml(item.name)}" style="width: 64px; height: 64px; object-fit: cover; border-radius: 8px;"></div>`;
+            }
+            if (item.content.startsWith("data:video/")) {
+              return '<div class="file-icon">🎬</div>';
+            }
+            if (item.content.startsWith("data:audio/")) {
+              return '<div class="file-icon">🎵</div>';
+            }
+          }
+
+          // Return emoji icon
+          const icon = this.getFileIcon(item.name);
+          return `<div class="file-icon">${icon}</div>`;
+        }
+
+        getFileIcon(filename) {
+          const ext = filename.split(".").pop().toLowerCase();
+          const icons = {
+            // Images
+            jpg: "🖼️",
+            jpeg: "🖼️",
+            png: "🖼️",
+            gif: "🖼️",
+            svg: "🖼️",
+            webp: "🖼️",
+            bmp: "🖼️",
+            ico: "🖼️",
+            // Videos
+            mp4: "🎬",
+            avi: "🎬",
+            mov: "🎬",
+            mkv: "🎬",
+            wmv: "🎬",
+            flv: "🎬",
+            webm: "🎬",
+            // Audio
+            mp3: "🎵",
+            wav: "🎵",
+            ogg: "🎵",
+            flac: "🎵",
+            m4a: "🎵",
+            aac: "🎵",
+            // Documents
+            pdf: "📕",
+            doc: "📘",
+            docx: "📘",
+            xls: "📗",
+            xlsx: "📗",
+            ppt: "📙",
+            pptx: "📙",
+            // Code
+            txt: "📝",
+            md: "📝",
+            js: "⚙️",
+            jsx: "⚙️",
+            ts: "⚙️",
+            tsx: "⚙️",
+            json: "⚙️",
+            html: "🌐",
+            htm: "🌐",
+            css: "🎨",
+            scss: "🎨",
+            sass: "🎨",
+            less: "🎨",
+            // Archives
+            zip: "📦",
+            rar: "📦",
+            "7z": "📦",
+            tar: "📦",
+            gz: "📦",
+            // Programming languages
+            py: "🐍",
+            java: "☕",
+            cpp: "⚙️",
+            c: "⚙️",
+            php: "🐘",
+            rb: "💎",
+            go: "🐹",
+            rs: "🦀",
+            swift: "🐦",
+          };
+          return icons[ext] || "📄";
+        }
+
+        async openFile(item) {
+          if (item.type === "folder") {
+            this.navigateTo(item.id);
+            return;
+          }
+
+          const overlay = document.createElement("div");
+          overlay.className = "modal-overlay";
+
+          let mediaHtml = "";
+          const content = item.content || "";
+
+          // Check if content is an image data URL
+          if (content.startsWith("data:image/")) {
+            mediaHtml = `
+                        <div class="media-preview">
+                            <img src="${content}" alt="${this.escapeHtml(item.name)}">
+                            <div class="media-info">Image File: ${this.escapeHtml(item.name)}</div>
+                        </div>
+                    `;
+          }
+          // Check if content is a video data URL
+          else if (content.startsWith("data:video/")) {
+            mediaHtml = `
+                        <div class="media-preview">
+                            <video controls src="${content}"></video>
+                            <div class="media-info">Video File: ${this.escapeHtml(item.name)}</div>
+                        </div>
+                    `;
+          }
+          // Check if content is audio data URL
+          else if (content.startsWith("data:audio/")) {
+            mediaHtml = `
+                        <div class="media-preview">
+                            <audio controls src="${content}"></audio>
+                            <div class="media-info">Audio File: ${this.escapeHtml(item.name)}</div>
+                        </div>
+                    `;
+          }
+          // Check if it's a text file
+          else if (this.isTextFile(item.name)) {
+            mediaHtml = `
+                        <div class="form-group">
+                            <textarea class="form-textarea" id="file-content">${this.escapeHtml(content)}</textarea>
+                        </div>
+                    `;
+          }
+          // Binary file
+          else {
+            mediaHtml = `
+                        <div class="media-preview">
+                            <div class="file-icon" style="font-size: 80px;">${this.getFileIcon(item.name)}</div>
+                            <div class="media-info">Binary File: ${this.escapeHtml(item.name)}<br>This file type cannot be previewed.</div>
+                        </div>
+                    `;
+          }
+
+          overlay.innerHTML = `
+                    <div class="modal modal-large">
+                        <div class="modal-header">
+                            <span>${this.escapeHtml(item.name)}</span>
+                            <button class="btn" id="modal-close">✕</button>
+                        </div>
+                        <div class="modal-body">
+                            ${mediaHtml}
+                        </div>
+                        <div class="modal-footer">
+                            <button class="btn" id="file-close">Close</button>
+                            ${this.isTextFile(item.name) ? '<button class="btn btn-primary" id="file-save">Save</button>' : ""}
+                        </div>
+                    </div>
+                `;
+          document.body.appendChild(overlay);
+
+          const close = () => overlay.remove();
+
+          if (this.isTextFile(item.name)) {
+            const textarea = overlay.querySelector("#file-content");
+            const save = async () => {
+              await vfs.updateFileContent(item.id, textarea.value);
+              this.showNotification("File saved");
+              close();
+            };
+            overlay.querySelector("#file-save").onclick = save;
+          }
+
+          overlay.querySelector("#file-close").onclick = close;
+          overlay.querySelector("#modal-close").onclick = close;
+          overlay.onclick = (e) => {
+            if (e.target === overlay) close();
+          };
+        }
+
+        async moveItemToFolder(itemId, targetFolderId) {
+          try {
+            const item = await getItem(itemId);
+            if (!item) return;
+
+            if (item.type === "folder" && itemId === targetFolderId) {
+              this.showNotification("Cannot move folder into itself", "error");
+              return;
+            }
+
+            if (item.type === "folder" && targetFolderId) {
+              let currentId = targetFolderId;
+              while (currentId) {
+                if (currentId === itemId) {
+                  this.showNotification(
+                    "Cannot move folder into its own subfolder",
+                    "error",
+                  );
+                  return;
+                }
+                const parent = await getItem(currentId);
+                currentId = parent ? parent.parentId : null;
+              }
+            }
+
+            const op = new MoveOp(itemId, targetFolderId);
+            await this.undoManager.execute(op);
+            this.showNotification(`Moved "${item.name}" successfully`);
+            await this.render();
+          } catch (error) {
+            this.showNotification("Move failed: " + error.message, "error");
+          }
+        }
+
+        async renderBreadcrumb() {
+          const container = document.getElementById("breadcrumb");
+          container.innerHTML = "";
+
+          if (this.currentFolderId === null) {
+            container.innerHTML = '<span class="breadcrumb-item">Root</span>';
+            return;
+          }
+
+          const path = await vfs.getPath(this.currentFolderId);
+          const rootSpan = document.createElement("span");
+          rootSpan.className = "breadcrumb-item";
+          rootSpan.textContent = "Root";
+          rootSpan.onclick = () => this.navigateTo(null);
+          container.appendChild(rootSpan);
+
+          for (const item of path) {
+            const sep = document.createTextNode(" / ");
+            container.appendChild(sep);
+            const span = document.createElement("span");
+            span.className = "breadcrumb-item";
+            span.textContent = this.escapeHtml(item.name);
+            span.onclick = () => this.navigateTo(item.id);
+            container.appendChild(span);
+          }
+        }
+
+        updateToolbar() {
+          document.getElementById("btn-delete").disabled =
+            this.selectedItems.size === 0;
+          document.getElementById("btn-undo").disabled =
+            !this.undoManager.canUndo();
+          document.getElementById("btn-redo").disabled =
+            !this.undoManager.canRedo();
+          document.getElementById("selection-info").textContent =
+            `${this.selectedItems.size} item(s) selected`;
+        }
+
+        updateSelection() {
+          document.querySelectorAll(".file-item").forEach((el) => {
+            const id = parseInt(el.getAttribute("data-id"));
+            if (this.selectedItems.has(id)) {
+              el.classList.add("selected");
+            } else {
+              el.classList.remove("selected");
+            }
+          });
+          this.updateToolbar();
+        }
+
+        async navigateTo(folderId) {
+          this.currentFolderId = folderId;
+          this.selectedItems.clear();
+          await this.render();
+        }
+
+        showNewFolderDialog() {
+          this.showDialog(
+            "Create Folder",
+            "Folder name:",
+            "New Folder",
+            async (name) => {
+              const op = new CreateFolderOp(name, this.currentFolderId);
+              await this.undoManager.execute(op);
+              this.showNotification("Folder created");
+              await this.render();
+            },
+          );
+        }
+
+        showNewFileDialog() {
+          this.showDialog(
+            "Create File",
+            "File name:",
+            "newfile.txt",
+            async (name) => {
+              const op = new CreateFileOp(name, this.currentFolderId, "");
+              await this.undoManager.execute(op);
+              this.showNotification("File created");
+              await this.render();
+            },
+          );
+        }
+
+        showDialog(title, label, defaultValue, callback) {
+          const overlay = document.createElement("div");
+          overlay.className = "modal-overlay";
+          overlay.innerHTML = `
+                    <div class="modal">
+                        <div class="modal-header">${title}</div>
+                        <div class="modal-body">
+                            <div class="form-group">
+                                <label class="form-label">${label}</label>
+                                <input type="text" class="form-input" id="dialog-input" value="${defaultValue}">
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button class="btn" id="dialog-cancel">Cancel</button>
+                            <button class="btn btn-primary" id="dialog-confirm">Create</button>
+                        </div>
+                    </div>
+                `;
+          document.body.appendChild(overlay);
+
+          const input = overlay.querySelector("#dialog-input");
+          input.focus();
+          input.select();
+
+          const close = () => overlay.remove();
+          const confirm = () => {
+            const val = input.value.trim();
+            if (val) {
+              callback(val);
+              close();
+            }
+          };
+
+          overlay.querySelector("#dialog-cancel").onclick = close;
+          overlay.querySelector("#dialog-confirm").onclick = confirm;
+          input.onkeypress = (e) => {
+            if (e.key === "Enter") confirm();
+          };
+          overlay.onclick = (e) => {
+            if (e.target === overlay) close();
+          };
+        }
+
+        async deleteSelected() {
+          if (this.selectedItems.size === 0) return;
+          if (!confirm(`Delete ${this.selectedItems.size} item(s)?`)) return;
+
+          for (const id of this.selectedItems) {
+            const op = new DeleteOp(id);
+            await this.undoManager.execute(op);
+          }
+          this.selectedItems.clear();
+          this.showNotification("Deleted");
+          await this.render();
+        }
+
+        async undo() {
+          await this.undoManager.undo();
+          await this.render();
+          this.showNotification("Undo");
+        }
+
+        async redo() {
+          await this.undoManager.redo();
+          await this.render();
+          this.showNotification("Redo");
+        }
+
+        async search(query) {
+          if (!query.trim()) {
+            await this.renderFileGrid();
+            return;
+          }
+
+          const results = await vfs.search(query);
+          const container = document.getElementById("file-grid");
+          container.innerHTML = "";
+
+          if (results.length === 0) {
+            container.innerHTML =
+              '<div class="empty-state">🔍 No results found</div>';
+            return;
+          }
+
+          for (const item of results) {
+            const div = document.createElement("div");
+            div.className = "file-item";
+            const iconHtml = await this.getFileIconHtml(item);
+            div.innerHTML = `
+                        ${iconHtml}
+                        <div class="file-name">${this.escapeHtml(item.name)}</div>
+                    `;
+            div.ondblclick = () => {
+              if (item.type === "folder") this.navigateTo(item.id);
+              else this.openFile(item);
+            };
+            container.appendChild(div);
+          }
+        }
+
+        async importFolder() {
+          const input = document.createElement("input");
+          input.type = "file";
+          input.webkitdirectory = true;
+          input.directory = true;
+          input.multiple = true;
+
+          input.onchange = async (e) => {
+            const files = Array.from(e.target.files);
+            if (files.length === 0) return;
+
+            let processed = 0;
+            for (const file of files) {
+              await this.saveFileToVFS(file, this.currentFolderId);
+              processed++;
+            }
+
+            this.showNotification(`Imported ${processed} files`);
+            await this.render();
+          };
+
+          input.click();
+        }
+
+        async importJSON() {
+          const input = document.createElement("input");
+          input.type = "file";
+          input.accept = "application/json";
+          input.onchange = async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const text = await file.text();
+            const data = JSON.parse(text);
+            if (confirm("This will replace all existing data. Continue?")) {
+              await vfs.importData(data);
+              this.currentFolderId = null;
+              this.selectedItems.clear();
+              await this.render();
+              this.showNotification("JSON imported successfully");
+            }
+          };
+          input.click();
+        }
+
+        showContextMenu(e, item) {
+          e.preventDefault();
+          this.closeContextMenu();
+
+          const menu = document.createElement("div");
+          menu.className = "context-menu";
+          menu.style.left = e.pageX + "px";
+          menu.style.top = e.pageY + "px";
+
+          const items = [
+            { label: "✏️ Rename", action: () => this.renameItem(item) },
+            { label: "📋 Copy", action: () => this.copyItem(item) },
+            { label: "✂️ Cut", action: () => this.cutItem(item) },
+          ];
+
+          if (this.clipboard) {
+            items.push({ label: "📌 Paste", action: () => this.pasteItem() });
+          }
+
+          items.push(null);
+          items.push({
+            label: "🗑 Delete",
+            action: () => this.deleteItem(item),
+          });
+
+          for (const opt of items) {
+            if (opt === null) {
+              const sep = document.createElement("div");
+              sep.style.height = "1px";
+              sep.style.background = "var(--border-color)";
+              sep.style.margin = "4px 0";
+              menu.appendChild(sep);
+            } else {
+              const div = document.createElement("div");
+              div.className = "context-menu-item";
+              div.textContent = opt.label;
+              div.onclick = () => {
+                opt.action();
+                this.closeContextMenu();
+              };
+              menu.appendChild(div);
+            }
+          }
+
+          document.body.appendChild(menu);
+        }
+
+        closeContextMenu() {
+          const menu = document.querySelector(".context-menu");
+          if (menu) menu.remove();
+        }
+
+        async renameItem(item) {
+          const newName = prompt("Enter new name:", item.name);
+          if (newName && newName !== item.name) {
+            const op = new RenameOp(item.id, newName);
+            await this.undoManager.execute(op);
+            this.showNotification("Renamed");
+            await this.render();
+          }
+        }
+
+        copyItem(item) {
+          this.clipboard = item;
+          this.clipboardAction = "copy";
+          this.showNotification("Copied");
+        }
+
+        cutItem(item) {
+          this.clipboard = item;
+          this.clipboardAction = "cut";
+          this.showNotification("Cut");
+        }
+
+        async pasteItem() {
+          if (!this.clipboard) return;
+
+          if (this.clipboardAction === "copy") {
+            let newName = this.clipboard.name;
+            if (this.clipboard.type === "folder") {
+              await vfs.createFolder(newName + " (copy)", this.currentFolderId);
+            } else {
+              await vfs.createFile(
+                newName + " (copy)",
+                this.currentFolderId,
+                this.clipboard.content,
+              );
+            }
+          } else if (this.clipboardAction === "cut") {
+            const op = new MoveOp(this.clipboard.id, this.currentFolderId);
+            await this.undoManager.execute(op);
+            this.clipboard = null;
+          }
+
+          this.showNotification("Pasted");
+          await this.render();
+        }
+
+        async deleteItem(item) {
+          if (!confirm(`Delete "${item.name}"?`)) return;
+          const op = new DeleteOp(item.id);
+          await this.undoManager.execute(op);
+          this.showNotification("Deleted");
+          await this.render();
+        }
+
+        async exportData() {
+          const data = await vfs.exportData();
+          const json = JSON.stringify(data, null, 2);
+          const blob = new Blob([json], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `nexus-fs-${Date.now()}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          this.showNotification("Exported");
+        }
+
+        handleKeydown(e) {
+          if (e.key === "Delete" && this.selectedItems.size > 0) {
+            this.deleteSelected();
+          } else if ((e.ctrlKey || e.metaKey) && e.key === "z" && !e.shiftKey) {
+            e.preventDefault();
+            this.undo();
+          } else if (
+            ((e.ctrlKey || e.metaKey) && e.key === "z" && e.shiftKey) ||
+            ((e.ctrlKey || e.metaKey) && e.key === "y")
+          ) {
+            e.preventDefault();
+            this.redo();
+          }
+        }
+
+        showNotification(message, type = "success") {
+          const notif = document.createElement("div");
+          notif.className = `notification ${type}`;
+          notif.textContent = message;
+          document.body.appendChild(notif);
+          setTimeout(() => notif.remove(), 2000);
+        }
+
+        escapeHtml(text) {
+          if (!text) return "";
+          const div = document.createElement("div");
+          div.textContent = text;
+          return div.innerHTML;
+        }
+      }
+
+      // Start app
+      const app = new FileManagerUI();
+    </script>
+  </body>
+</html>
